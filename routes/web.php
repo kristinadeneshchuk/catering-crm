@@ -4,7 +4,6 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use App\Http\Controllers\PrintController;
 use App\Http\Controllers\ClientAuthController;
-use App\Http\Controllers\ClientPaymentController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\KitchenPlanController;
 use App\Http\Controllers\PackagingAssemblyController;
@@ -128,7 +127,9 @@ Route::prefix('client')->group(function () {
             return view('client.dashboard', compact('client', 'orders'));
         })->name('client.dashboard');
 
-        Route::post('/order/{order}/pay', [ClientPaymentController::class, 'pay'])->name('client.order.pay');
+        // Маршрут «оплати» (POST /client/order/{order}/pay) прибрано: це була заглушка, що
+        // без жодної оплати ставила замовленню status=active. Онлайн-еквайрингу немає —
+        // оплата лише переказом за реквізитами, активує замовлення менеджер.
     });
 });
 

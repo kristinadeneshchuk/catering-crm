@@ -83,13 +83,9 @@
                             </div>
                             
                             @if($order->status === 'new')
-                                <form action="{{ route('client.order.pay', $order->id) }}" method="POST">
-                                    @csrf
-                                    <button type="submit" onclick="return confirm('Емуляція оплати: Списати {{ $order->total_price }} грн?')"
-                                        class="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition shadow text-sm font-bold cursor-pointer">
-                                        Оплатити
-                                    </button>
-                                </form>
+                                <div class="text-blue-700 text-sm bg-blue-50 px-3 py-2 rounded border border-blue-200 text-left max-w-xs">
+                                    Оплата переказом за реквізитами. Менеджер надішле рахунок — після надходження коштів замовлення стане активним.
+                                </div>
                             @elseif($order->status === 'active')
                                 <div class="text-green-600 text-sm font-medium flex items-center gap-1 justify-end bg-green-50 px-3 py-1 rounded border border-green-200">
                                     ✓ Оплачено / Активний
