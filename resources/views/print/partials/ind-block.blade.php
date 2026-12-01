@@ -11,11 +11,15 @@
             <div style="background:{{ $color }}; color:#fff; font-weight:800; padding:4px 8px; border-radius:4px 4px 0 0; font-size:12px; text-shadow:0 1px 1px rgba(0,0,0,.3);">
                 {{ $block['meal'] }}: {{ $d['dish_name'] }}@if($d['is_cycle']) <span style="font-size:9.5px; opacity:.9;">цикл</span>@endif · порцій: {{ count($d['clients']) }}
             </div>
+            {{-- Заборони з примітки — червоним над таблицею: кухня читає назву страви й грами, а не рядок унизу. --}}
+            @foreach($d['stop'] ?? [] as $st)
+                <div style="background:#b91c1c; color:#fff; font-weight:900; font-size:12px; padding:4px 8px; -webkit-print-color-adjust:exact; print-color-adjust:exact;">⚠ {{ $st['n'] }} {{ $st['name'] }}: {{ $st['text'] }}</div>
+            @endforeach
             <table style="width:100%; border-collapse:collapse; font-size:11px; background:#fff;">
                 <tr>
                     <th style="border:1px solid #c9c9c9; padding:2px 4px; text-align:left; background:#fff; color:#111827;">Складова</th>
                     @foreach($d['clients'] as $c)
-                        <th style="border:1px solid #c9c9c9; padding:2px 4px; font-size:10.5px; background:{{ $c['eve'] ? '#1e3a8a' : '#fde68a' }}; color:{{ $c['eve'] ? '#fff' : '#78350f' }};">@include('print.partials.ind-colhead', ['c' => $c + ['raw' => !$d['is_cycle']]])</th>
+                        <th style="border:1px solid #c9c9c9; padding:2px 4px; font-size:10.5px; background:{{ $c['eve'] ? '#1e3a8a' : '#fde68a' }}; color:{{ $c['eve'] ? '#fff' : '#78350f' }};">@include('print.partials.ind-colhead', ['c' => $c + ['raw' => !$d['is_cycle']]])@if(!empty($c['stop']))<div style="margin-top:2px; background:#b91c1c; color:#fff; font-weight:900; font-size:10px; border-radius:3px; padding:1px 3px;">⚠ Є ЗАБОРОНА</div>@endif</th>
                     @endforeach
                     <th style="border:1px solid #c9c9c9; padding:2px 4px; background:#e5e7eb; color:#111827; width:52px;">Разом</th>
                     <th style="border:1px solid #c9c9c9; padding:2px 4px; background:#fef3c7; color:#78350f; width:52px;" title="Брутто: скільки взяти зі складу до очищення">Сира вага</th>
