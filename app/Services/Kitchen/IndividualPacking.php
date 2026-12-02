@@ -4,7 +4,6 @@ namespace App\Services\Kitchen;
 
 use App\Models\Dish;
 use App\Models\Order;
-use App\Support\KitchenStopNote;
 use App\Traits\CalculatesOrderPlan;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -170,9 +169,6 @@ class IndividualPacking
                     'tech'       => $tech,
                     // Пакування з техкарти; примітка до страви — лише якщо в техкарті його немає.
                     'pack'       => rtrim($pack ?: (string) $this->packNote($it['cooking_note'] ?? null), '. '),
-                    // Заборона з примітки — завжди, навіть коли пакування взяте з техкарти.
-                    'stop'       => KitchenStopNote::text($it['cooking_note'] ?? null),
-                    'stop_words' => KitchenStopNote::words($it['cooking_note'] ?? null),
                 ];
             }
 
@@ -252,14 +248,13 @@ class IndividualPacking
 
                 $weight = (int) $item['weight'];
                 $col    = $this->column($order, $weight);
-                $rows   = $this->rowsFor($order, $dish, $weight, (string) $item['meal'], $this->noteSwaps($item['cooking_note'] ?? null), KitchenStopNote::words($item['cooking_note'] ?? null));
+                $rows   = $this->rowsFor($order, $dish, $weight, (string) $item['meal'], $this->noteSwaps($item['cooking_note'] ?? null));
                 $pack   = $this->packNote($item['cooking_note'] ?? null);
-                $stop   = KitchenStopNote::text($item['cooking_note'] ?? null);
                 $key    = $dish->id.':'.$item['meal_type_id'];
 
                 // Та сама страва, що в циклічному, — у таблицю циклічного, з червоними клітинками.
                 if (isset($cycleKeys[$key])) {
-                    $tables = $this->addColumn($tables, $cycleKeys[$key], $dish, $order, $col, $rows, $pack, $stop);
+                    $tables = $this->addColumn($tables, $cycleKeys[$key], $dish, $order, $col, $rows, $pack);
                     continue;
                 }
 
@@ -267,18 +262,17 @@ class IndividualPacking
                 $blocks[$mt] ??= ['meal' => $item['meal'], 'meal_type_id' => $mt, 'dishes' => []];
                 $blocks[$mt]['dishes'][$dish->id] ??= [
                     'dish_name' => $dish->name, 'is_cycle' => !$this->isOwn($dish),
-                    'clients' => [], 'rows' => [], 'pack' => [], 'stop' => [],
+                    'clients' => [], 'rows' => [], 'pack' => [],
                 ];
                 $d = &$blocks[$mt]['dishes'][$dish->id];
                 $c = count($d['clients']);
-                $d['clients'][] = $col + ['stop' => $stop !== null];
+                $d['clients'][] = $col;
                 foreach ($rows as $r) {
                     if ($r['g'] < 0.5 && !$r['skip'] && $r['note'] === '') continue;
                     $d['rows'][$r['name']] ??= ['name' => $r['name'], 'cells' => []];
                     $d['rows'][$r['name']]['cells'][$c] = $r;
                 }
                 if ($pack) $d['pack'][] = ['n' => $col['n'], 'text' => $pack];
-                if ($stop) $d['stop'][] = ['n' => $col['n'], 'name' => $col['name'], 'text' => $stop];
                 unset($d);
             }
         }
@@ -313,7 +307,7 @@ class IndividualPacking
      * Заміна/виключення продукту — у клітинці продукту; усередині ПФ — приміткою на рядку ПФ.
      * pos — номер рядка техкарти (для колонки в циклічній таблиці).
      */
-    private function rowsFor(Order $order, Dish $dish, int $weight, string $meal, array $noteSwaps = [], array $stopWords = []): array
+    private function rowsFor(Order $order, Dish $dish, int $weight, string $meal, array $noteSwaps = []): array
     {
         $approx = $this->isOwn($dish);
         if (str_contains(mb_strtolower($meal), 'додаток') || $dish->dishIngredients->isEmpty()) {
@@ -357,10 +351,6 @@ class IndividualPacking
                     $row['skip'] = true;
                 }
             }
-            // Продукт названо в забороні з примітки («часниковий соус не класти») — не класти.
-            if (!$row['skip'] && $row['note'] === '' && KitchenStopNote::hits($row['name'], $stopWords)) {
-                $row['skip'] = true;
-            }
             $out[] = $row;
         }
 
@@ -376,8 +366,7 @@ class IndividualPacking
         $dish = Dish::with(['dishIngredients.ingredient', 'dishIngredients.childDish.dishIngredients.ingredient'])->find($item['dish_id']);
         if (!$dish) return [];
         $changes = [];
-        if ($stop = KitchenStopNote::text($item['cooking_note'] ?? null)) $changes[] = '⚠ '.$stop;
-        foreach ($this->rowsFor($order, $dish, (int) $item['weight'], (string) $item['meal'], $this->noteSwaps($item['cooking_note'] ?? null), KitchenStopNote::words($item['cooking_note'] ?? null)) as $r) {
+        foreach ($this->rowsFor($order, $dish, (int) $item['weight'], (string) $item['meal'], $this->noteSwaps($item['cooking_note'] ?? null)) as $r) {
             $name = preg_replace('/^\[НФ\]\s*/u', '', $r['name']);
             if ($r['skip']) $changes[] = 'БЕЗ: '.$name;
             elseif ($r['note'] !== '') $changes[] = str_starts_with($r['note'], '→') ? $name.' '.$r['note'] : $name.': '.$r['note'];
@@ -405,7 +394,7 @@ class IndividualPacking
         return $out;
     }
 
-    private function addColumn(array $tables, $menuItem, Dish $dish, Order $order, array $col, array $rows, ?string $pack, ?string $stop = null): array
+    private function addColumn(array $tables, $menuItem, Dish $dish, Order $order, array $col, array $rows, ?string $pack): array
     {
         $idx = null;
         foreach ($tables as $i => $t) {
@@ -437,7 +426,7 @@ class IndividualPacking
         $c = &$t['columns'][$colKey];
         $c['projects'][$slug] ??= ['name' => $pName, 'count' => 0, 'custom_count' => 0];
 
-        $changes = $stop ? ['⚠ '.$stop] : [];
+        $changes = [];
         foreach ($rows as $r) {
             if ($r['skip']) $changes[] = 'без '.mb_strtolower(preg_replace('/^\[НФ\]\s*/u', '', $r['name']));
             elseif ($r['note'] !== '') $changes[] = (str_starts_with($r['note'], '→') ? preg_replace('/^\[НФ\]\s*/u', '', $r['name']).' ' : '').$r['note'];
@@ -510,11 +499,11 @@ class IndividualPacking
         return $out;
     }
 
-    /** Примітка до страви без замін і заборон (заміни — у клітинках, заборони — червоною плашкою): «білкова добавка, окремий контейнер». */
+    /** Примітка до страви без замін (заміни вже в клітинках): «білкова добавка, окремий контейнер». */
     private function packNote(?string $note): ?string
     {
         $parts = array_filter(array_map('trim', explode(';', (string) $note)),
-            fn ($p) => $p !== '' && !str_contains($p, '→') && !KitchenStopNote::isStop($p));
+            fn ($p) => $p !== '' && !str_starts_with(mb_strtolower($p), 'без:') && !str_contains($p, '→'));
 
         return $parts ? implode('; ', $parts) : null;
     }

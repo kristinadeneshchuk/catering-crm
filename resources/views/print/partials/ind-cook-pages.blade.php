@@ -53,19 +53,16 @@
                 <div><span style="color:#6b7280;">{{ $mealLabel($d['meal']) }}</span> {{ $d['dish_name'] }}@if(!empty($d['with_swaps'])) <span style="font-size:10.5px; color:#6b7280;">страва циклу</span>@endif</div>
                 <div>≈{{ $d['weight'] }} г готової</div>
             </div>
-            @if(!empty($d['stop']))
-                <div style="background:#b91c1c; color:#fff; font-weight:900; font-size:13px; padding:4px 8px; border-radius:4px; margin:3px 0;">⚠ {{ $d['stop'] }}</div>
-            @endif
             <table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:2px;">
                 <tr style="color:#6b7280; font-size:10.5px;"><td style="border-bottom:1px solid #d1d5db;">Продукт</td><td style="border-bottom:1px solid #d1d5db; text-align:right; width:70px;">нетто, г</td><td style="border-bottom:1px solid #d1d5db; text-align:right; width:90px;">зі складу, г</td></tr>
                 @foreach($d['components'] as $comp)
                     @if(($comp['type'] ?? '') === 'pf')
                         <tr><td colspan="3" style="font-style:italic; color:#6b7280; font-size:11px; padding-top:2px;">НФ: {{ $comp['name'] }} ({{ round($comp['weight_output'] ?? 0) }} г)</td></tr>
                         @foreach($comp['sub_ingredients'] ?? [] as $sub)
-                            @include('print.partials.ind-cook-row', ['row' => $sub, 'indent' => true, 'stopWords' => $d['stop_words'] ?? [], 'forceStop' => \App\Support\KitchenStopNote::hits($comp['name'], $d['stop_words'] ?? [])])
+                            @include('print.partials.ind-cook-row', ['row' => $sub, 'indent' => true])
                         @endforeach
                     @else
-                        @include('print.partials.ind-cook-row', ['row' => $comp, 'indent' => false, 'stopWords' => $d['stop_words'] ?? []])
+                        @include('print.partials.ind-cook-row', ['row' => $comp, 'indent' => false])
                     @endif
                 @endforeach
             </table>
