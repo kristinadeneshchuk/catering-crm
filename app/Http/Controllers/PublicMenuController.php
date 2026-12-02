@@ -57,11 +57,23 @@ class PublicMenuController extends Controller
                     ? PublicMenuBuilder::build($menu, $kcal, $ymd, $swaps)
                     : ['items' => [], 'totals' => ['kcal' => 0, 'prot' => 0, 'fat' => 0, 'carb' => 0]];
 
+                // Різниця з «Стандартом» за день — щоб лінійку було видно з першого погляду.
+                $delta = null;
+                if ($menu && $swaps) {
+                    $base  = PublicMenuBuilder::build($menu, $kcal, $ymd)['totals'];
+                    $delta = [
+                        'prot' => (int) round($built['totals']['prot'] - $base['prot']),
+                        'fat'  => (int) round($built['totals']['fat'] - $base['fat']),
+                        'carb' => (int) round($built['totals']['carb'] - $base['carb']),
+                    ];
+                }
+
                 $days[] = [
                     'date'   => $date,
                     'label'  => $this->dayLabel($offset),
                     'items'  => $built['items'],
                     'totals' => $built['totals'],
+                    'delta'  => $delta,
                 ];
             }
         }

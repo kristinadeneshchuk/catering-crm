@@ -67,6 +67,8 @@ class PublicMenuLinesTest extends TestCase
 
         $this->assertSame('Онігірі', $standard['items'][0]['dish_name']);
         $this->assertSame('Курячий рулет із квасолею', $sport['items'][0]['dish_name']); // без службового «Інд ·»
+        $this->assertSame('Онігірі', $sport['items'][0]['instead_of']);
+        $this->assertNull($standard['items'][0]['instead_of']);
         $this->assertGreaterThan($standard['items'][0]['weight'], $sport['items'][0]['weight']);
         $this->assertEqualsWithDelta(2000, $sport['totals']['kcal'], 5);
         $this->assertGreaterThan($standard['totals']['prot'] * 2, $sport['totals']['prot']);
@@ -98,6 +100,14 @@ class PublicMenuLinesTest extends TestCase
         $this->assertStringContainsString('line=3&amp;kcal=2400">Спорт Про</a>', $html);
         $this->assertStringContainsString('line=3&amp;kcal=1800', $html);   // калораж не скидає лінійку
         $this->assertMatchesRegularExpression('/class="tier active"[^>]*>Спорт Про/', $html);
+
+        $day = ['date' => now(), 'label' => 'Сьогодні', 'totals' => ['kcal' => 2400, 'prot' => 180, 'fat' => 68, 'carb' => 200],
+            'delta' => ['prot' => 30, 'fat' => -17, 'carb' => 0],
+            'items' => [['meal' => 'Вечеря', 'dish_name' => 'Боул з булгуром і куркою гриль', 'instead_of' => 'Булгур з телячим кебабом', 'weight' => 534, 'kcal' => 770, 'prot' => 84, 'fat' => 12, 'carb' => 80]]];
+        $withDay = view('menu.today', ['days' => [$day], 'kcal' => 2400, 'tiers' => [2400], 'lines' => collect([$sport, $pro]), 'line' => $sport])->render();
+        $this->assertStringContainsString('замість: Булгур з телячим кебабом', $withDay);
+        $this->assertStringContainsString('+30 г', $withDay);
+        $this->assertStringContainsString('−17 г', $withDay);
 
         $plain = view('menu.today', ['days' => [], 'kcal' => 1800, 'tiers' => [1800], 'lines' => collect(), 'line' => null])->render();
         $this->assertStringNotContainsString('>Стандарт</a>', $plain);          // без лінійок сторінка як була

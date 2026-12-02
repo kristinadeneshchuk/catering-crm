@@ -104,6 +104,8 @@ class PublicMenuBuilder
                     'meal_sort' => $mealType?->sort_order ?? 99,
                     'dish_name' => trim(preg_replace('/^Інд\s*·\s*/u', '', (string) $dish->name)),
                     'swapped'   => $dish !== $item->dish,
+                    // Що стояло б у звичайному циклі — показуємо клієнту, чим лінійка відрізняється.
+                    'instead_of' => $dish !== $item->dish ? trim((string) $item->dish->name) : null,
                     'weight'    => $weight,
                     'kcal'      => $dishKcal,
                     'prot'      => $weight * $protPerG,

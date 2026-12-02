@@ -54,6 +54,11 @@
         .day-total td { border-top:2px solid #0f172a; border-bottom:none; padding-top:10px; font-weight:900; }
         .day-total .lbl { text-transform:uppercase; font-size:11px; letter-spacing:.5px; }
 
+        .swap-badge { display:inline-block; background:#dcfce7; color:#166534; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.4px; padding:2px 7px; border-radius:6px; margin-left:4px; vertical-align:middle; white-space:nowrap; }
+        .swap-note { display:block; font-size:11px; font-weight:400; color:#94a3b8; margin-top:2px; }
+        tr.swapped td { background:#f0fdf4; }
+        .line-delta { margin-top:10px; padding:9px 12px; background:#f0fdf4; border-radius:10px; font-size:13px; color:#334155; }
+
         .empty { color:#94a3b8; font-size:13px; padding:14px 6px; }
 
         @media (max-width:520px) {
@@ -124,9 +129,15 @@
                     </thead>
                     <tbody>
                         @foreach ($day['items'] as $it)
-                            <tr>
+                            <tr class="{{ empty($it['instead_of']) ? '' : 'swapped' }}">
                                 <td class="meal-name">{{ $it['meal'] }}</td>
-                                <td class="dish-name">{{ $it['dish_name'] }}</td>
+                                <td class="dish-name">
+                                    {{ $it['dish_name'] }}
+                                    @if (! empty($it['instead_of']))
+                                        <span class="swap-badge">{{ $line?->name }}</span>
+                                        <span class="swap-note">замість: {{ $it['instead_of'] }}</span>
+                                    @endif
+                                </td>
                                 <td class="num num-w">{{ $it['weight'] }} г</td>
                                 <td class="num num-kcal">{{ round($it['kcal']) }}</td>
                                 <td class="num num-prot">{{ round($it['prot'], 1) }}</td>
@@ -145,6 +156,15 @@
                     </tbody>
                 </table>
                 </div>
+                @if (! empty($day['delta']))
+                    @php($fmt = fn ($v) => ($v > 0 ? '+' : ($v < 0 ? '−' : '')) . abs($v) . ' г')
+                    <div class="line-delta">
+                        <b>{{ $line->name }}</b> проти «Стандарту» за день:
+                        білок <b class="num-prot">{{ $fmt($day['delta']['prot']) }}</b>,
+                        жири <b class="num-fat">{{ $fmt($day['delta']['fat']) }}</b>,
+                        вуглеводи <b class="num-carb">{{ $fmt($day['delta']['carb']) }}</b>
+                    </div>
+                @endif
             @else
                 <div class="empty">Меню на цей день ще не сформоване.</div>
             @endif
