@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Inbox\V1\ClientController;
 use App\Http\Controllers\Api\Inbox\V1\InvoiceController;
+use App\Http\Controllers\Api\Inbox\V1\OrderChangeController;
 use App\Http\Controllers\Api\Inbox\V1\OrderController;
 use App\Http\Controllers\Api\Inbox\V1\PaymentClaimController;
 use App\Http\Controllers\Api\Inbox\V1\ProjectController;
@@ -39,6 +40,9 @@ Route::prefix('inbox/v1')
         Route::get('clients/{client}/orders', [ClientController::class, 'orders']);
 
         Route::post('orders', [OrderController::class, 'store']);
+        // Прості зміни чинного замовлення: перенос дня, адреса чи час на окремі дні.
+        // Сума й кількість днів не змінюються; dry_run=true лише перевіряє.
+        Route::post('orders/{order}/changes', [OrderChangeController::class, 'store']);
         Route::post('orders/{order}/invoice', [InvoiceController::class, 'store']);
         Route::get('invoice-recipients', [InvoiceController::class, 'recipients']);
 
