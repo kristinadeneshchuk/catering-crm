@@ -101,7 +101,7 @@ class OrderChanger
                     break;
 
                 case 'day_address':
-                    $fields = $this->creator->dayAddress($change['address']);
+                    $fields = $this->creator->dayAddress($change['address'], $this->creator->savedAddress($order->client, $change['address']));
                     // Поля, яких клієнт не назвав, очищаємо: стара квартира з новою вулицею — гірше, ніж порожньо.
                     $fields += ['address_entrance' => null, 'address_apartment' => null, 'address_floor' => null, 'delivery_comment' => null];
                     $days->each(fn (OrderDay $day) => $day->update($fields));

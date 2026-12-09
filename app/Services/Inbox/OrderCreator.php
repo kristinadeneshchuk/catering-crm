@@ -3,6 +3,7 @@
 namespace App\Services\Inbox;
 
 use App\Models\Client;
+use App\Models\ClientAddress;
 use App\Models\Order;
 use App\Models\OrderDay;
 use App\Models\Project;
@@ -85,7 +86,7 @@ class OrderCreator
                 'comment'         => $data['comment'] ?? null,
             ]);
 
-            $dayAddress = $this->dayAddress($data['address'] ?? []);
+            $dayAddress = $this->dayAddress($data['address'] ?? [], $this->savedAddress($data['client'], $data['address'] ?? []));
 
             foreach ($dates as $date) {
                 OrderDay::firstOrCreate(
@@ -157,13 +158,81 @@ class OrderCreator
     }
 
     /**
+     * Збережена адреса клієнта для адреси з Inbox: наявна (якщо вулиця й будинок збігаються) або нова.
+     *
+     * Без цього адреса лишалась просто рядком у днях замовлення: маршрут не знаходив її серед
+     * збережених адрес і віз на основну, тобто на стару. Нова адреса стає основною лише тоді,
+     * коли інших у клієнта немає — зміну основної при кількох адресах вирішує менеджер.
+     */
+    public function savedAddress(Client $client, array $address): ?ClientAddress
+    {
+        $text = trim((string) ($address['address'] ?? ''));
+        if ($text === '') {
+            return null;
+        }
+
+        $existing = $client->addresses()->orderByDesc('is_default')->orderBy('id')->get();
+        $wanted = self::addressTokens($text);
+
+        if ($wanted['words'] && $wanted['numbers']) {
+            foreach ($existing as $candidate) {
+                $have = self::addressTokens((string) $candidate->address);
+                $all  = array_merge($have['words'], $have['numbers']);
+                if (! array_diff($wanted['words'], $all) && ! array_diff($wanted['numbers'], $have['numbers'])) {
+                    return $candidate;
+                }
+            }
+        }
+
+        return ClientAddress::create([
+            'client_id'         => $client->id,
+            'label'             => 'Inbox',
+            'address'           => $text,
+            'address_entrance'  => $address['entrance'] ?? null,
+            'address_apartment' => $address['apartment'] ?? null,
+            'address_floor'     => $address['floor'] ?? null,
+            'delivery_comment'  => \App\Support\CourierNote::clean($address['handoff'] ?? $address['delivery_comment'] ?? null),
+            'is_default'        => $existing->isEmpty(),
+        ]);
+    }
+
+    /** Вулиця й номер будинку з тексту адреси — для звірки, без «вул.», міста, району тощо. */
+    private static function addressTokens(string $text): array
+    {
+        $text = mb_strtolower($text);
+        $text = preg_replace('/[ʼ’\'`"«»]/u', '', $text);
+        $text = preg_replace('/(\d)\s*[-\/]?\s*([а-яіїєґa-z])(?![а-яіїєґa-z])/u', '$1$2', $text);
+        $generic = ['вулиця', 'вул', 'улица', 'проспект', 'просп', 'провулок', 'пров', 'переулок', 'бульвар', 'бул', 'площа', 'шосе', 'набережна', 'проїзд',
+            'місто', 'город', 'київ', 'киев', 'україна', 'украина', 'село', 'будинок', 'буд', 'дом', 'район', 'область', 'обл'];
+        $words = $numbers = [];
+        foreach (preg_split('/[^\p{L}\p{N}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY) as $token) {
+            if (preg_match('/^\d+[\p{L}]?$/u', $token)) {
+                // Поштовий індекс (5 цифр) — не номер будинку.
+                if (! preg_match('/^\d{5}$/', $token)) {
+                    $numbers[] = $token;
+                }
+            } elseif (mb_strlen($token) >= 4 && ! in_array($token, $generic, true)) {
+                $words[] = $token;
+            }
+        }
+
+        return ['words' => array_values(array_unique($words)), 'numbers' => array_values(array_unique($numbers))];
+    }
+
+    /**
      * Адреса на кожен день замовлення, якщо її передали. Домофон і спосіб
      * передачі окремих полів у CRM не мають — складаємо структурований коментар.
      */
-    public function dayAddress(array $address): array
+    public function dayAddress(array $address, ?ClientAddress $saved = null): array
     {
         if (empty($address['address'])) {
             return [];
+        }
+
+        // Маршрут шукає точку за ТОЧНИМ текстом адреси дня серед збережених адрес клієнта,
+        // тому в день пишемо текст збереженої адреси, а не те, як її набрали в чаті.
+        if ($saved) {
+            $address['address'] = $saved->address;
         }
 
         $lines = [];
