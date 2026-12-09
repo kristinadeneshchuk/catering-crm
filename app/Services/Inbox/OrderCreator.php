@@ -86,7 +86,8 @@ class OrderCreator
                 'comment'         => $data['comment'] ?? null,
             ]);
 
-            $dayAddress = $this->dayAddress($data['address'] ?? [], $this->savedAddress($data['client'], $data['address'] ?? []));
+            $saved      = $this->savedAddress($data['client'], $data['address'] ?? []);
+            $dayAddress = $this->dayAddress($data['address'] ?? [], $saved);
 
             foreach ($dates as $date) {
                 OrderDay::firstOrCreate(
@@ -96,8 +97,13 @@ class OrderCreator
             }
 
             $order->refresh()->recomputeStatus();
+            $order = $order->refresh();
 
-            return $order->refresh();
+            if (($data['payment_method'] ?? null) === 'cash') {
+                $this->noteCashOnAddress($saved ?? $this->routeAddress($data['client']), $order);
+            }
+
+            return $order;
         });
 
         return ['order' => $order, 'quote' => $quote];
@@ -194,6 +200,35 @@ class OrderCreator
             'delivery_comment'  => \App\Support\CourierNote::clean($address['handoff'] ?? $address['delivery_comment'] ?? null),
             'is_default'        => $existing->isEmpty(),
         ]);
+    }
+
+    /** Адреса, на яку поїде замовлення без власної адреси: основна, а якщо основної немає — єдина. */
+    private function routeAddress(Client $client): ?ClientAddress
+    {
+        $all = $client->addresses()->orderByDesc('is_default')->orderBy('id')->get();
+
+        return $all->firstWhere('is_default', true) ?? ($all->count() === 1 ? $all->first() : null);
+    }
+
+    /**
+     * Готівка: у «Коментар для доставки» збереженої адреси дописуємо, скільки клієнт має заплатити —
+     * саме цей коментар курʼєр бачить у маршруті. Наявний текст не чіпаємо; та сама сума вдруге не пишеться.
+     */
+    private function noteCashOnAddress(?ClientAddress $address, Order $order): void
+    {
+        $amount = (int) round((float) $order->final_price);
+        if (! $address || $amount <= 0) {
+            return;
+        }
+
+        $current = trim((string) $address->delivery_comment);
+        $squeezed = preg_replace('/[\s\x{00A0}\x{202F}]+/u', '', mb_strtolower($current));
+        if (str_contains($squeezed, $amount.'грн')) {
+            return;
+        }
+
+        $line = 'Має заплатити '.number_format($amount, 0, '.', ' ').' грн готівкою (замовлення №'.$order->id.')';
+        $address->update(['delivery_comment' => $current === '' ? $line : rtrim($current, " .\n").'. '.$line]);
     }
 
     /** Вулиця й номер будинку з тексту адреси — для звірки, без «вул.», міста, району тощо. */

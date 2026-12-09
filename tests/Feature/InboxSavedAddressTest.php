@@ -142,4 +142,37 @@ class InboxSavedAddressTest extends TestCase
         $this->assertFalse($new->is_default);
         $this->assertSame([$new->address], $this->dayAddresses($order));
     }
+
+    public function test_cash_is_written_into_the_delivery_comment_of_the_saved_address(): void
+    {
+        $clientId = $this->makeClient();
+        $saved = ClientAddress::create(['client_id' => $clientId, 'address' => 'Київ, вул. Стара, 1', 'is_default' => true, 'lat' => '50.45', 'lng' => '30.59',
+            'delivery_comment' => 'Калітка з кодом 2019#, зустріне біля підʼїзду']);
+
+        $body = ['project_id' => $this->ids['project_id'], 'client_id' => $clientId, 'tariff_id' => $this->ids['tariff_id'],
+            'calories' => 1600, 'days' => 2, 'start_date' => '2026-12-14', 'payment_method' => 'cash'];
+
+        // Без адреси в запиті — замовлення їде на основну, туди й пишемо.
+        $id = $this->postJson('/api/inbox/v1/orders', $body, $this->authHeaders())->assertCreated()->json('order.id');
+        $comment = (string) $saved->fresh()->delivery_comment;
+        $this->assertStringStartsWith('Калітка з кодом 2019#, зустріне біля підʼїзду. ', $comment);
+        $this->assertStringContainsString('Має заплатити 1 800 грн готівкою (замовлення №'.$id.')', $comment);
+
+        // Адреса збігається зі збереженою, а Inbox уже написав ту саму суму в примітці — вдруге не дублюємо.
+        $before = ClientAddress::create(['client_id' => $clientId, 'address' => 'Київ, вул. Нова, 7', 'is_default' => false, 'lat' => '50.4', 'lng' => '30.5',
+            'delivery_comment' => 'ЗАБРАТИ 1800 грн готівкою при першій доставці']);
+        $this->postJson('/api/inbox/v1/orders', $body + ['address' => ['address' => 'вул. Нова, 7']], $this->authHeaders())->assertCreated();
+        $this->assertSame('ЗАБРАТИ 1800 грн готівкою при першій доставці', $before->fresh()->delivery_comment);
+    }
+
+    public function test_a_transfer_order_leaves_the_delivery_comment_alone(): void
+    {
+        $clientId = $this->makeClient();
+        $saved = ClientAddress::create(['client_id' => $clientId, 'address' => 'Київ, вул. Стара, 1', 'is_default' => true, 'lat' => '50.45', 'lng' => '30.59', 'delivery_comment' => 'Код 12']);
+
+        $this->postJson('/api/inbox/v1/orders', ['project_id' => $this->ids['project_id'], 'client_id' => $clientId, 'tariff_id' => $this->ids['tariff_id'],
+            'calories' => 1600, 'days' => 2, 'start_date' => '2026-12-14', 'payment_method' => 'transfer'], $this->authHeaders())->assertCreated();
+
+        $this->assertSame('Код 12', $saved->fresh()->delivery_comment);
+    }
 }
