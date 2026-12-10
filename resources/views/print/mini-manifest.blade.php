@@ -290,15 +290,15 @@
             white-space: nowrap;
         }
 
+        /* Адреса — головне для курʼєра: чорна, жирна, без курсиву. */
         .tag-address {
-            font-size: 5.5pt;
-            color: #6b7280;
-            font-style: italic;
-            font-weight: 600;
+            font-size: 7pt;
+            color: #000;
+            font-weight: 800;
             white-space: normal;
-            word-break: break-word;
-            line-height: 1.2;
-            margin-top: 0.5mm;
+            overflow-wrap: anywhere;
+            line-height: 1.15;
+            margin-top: 0.8mm;
             display: block;
         }
 
@@ -407,6 +407,19 @@
         /* ===== ВЕЛИКИЙ ФОРМАТ 70×99мм (3×3 = 9/аркуш) ===== */
         /* 3×70 = 210 і 3×99 = 297 — рівно A4, тож без відступів малого формату:
            інакше сторінка ширша за аркуш і браузер стискає весь друк. */
+        /* Малий 68×42: місця обмаль, тож адреса йде одразу під імʼям (обрізається
+           останнім не вона), підпис «Отримувач» прибрано, а кружечки й іконки
+           «без приборів/води» стоять у вільному куті зліва від QR. */
+        .label-receiver { display: none; }
+        body:not(.fmt-large) .project-logo   { height: 3.8mm; margin-top: 0; }
+        body:not(.fmt-large) .sticker-body   { position: relative; gap: 0.5mm; padding-top: 1mm; }
+        body:not(.fmt-large) .sticker-client { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 0.7mm 1.2mm; }
+        body:not(.fmt-large) .sticker-tags   { display: contents; } /* теги, 📦 і перепустка — одним потоком */
+        body:not(.fmt-large) .tag-pass, body:not(.fmt-large) .tag-same-address { margin-top: 0; }
+        body:not(.fmt-large) .client-name    { order: -2; flex: 0 0 100%; }
+        body:not(.fmt-large) .tag-address    { order: -1; flex: 0 0 100%; margin-top: 0; }
+        body:not(.fmt-large) .sticker-icons  { position: absolute; left: 2mm; bottom: 1.5mm; }
+
         body.fmt-large .label-sheet {
             padding: 0;
             grid-template-columns: repeat(3, 70mm);
@@ -417,20 +430,21 @@
             height: 99mm;
             padding: 0;
         }
-        body.fmt-large .sticker-route  { display: flex; height: 24mm; padding: 3mm 4mm 2mm 4mm; align-items: center; justify-content: center; transform: rotate(180deg); border-bottom: 1px dashed #cbd5e1; flex-shrink: 0; }
+        body.fmt-large .sticker-route  { display: flex; height: 20mm; padding: 3mm 4mm 2mm 4mm; align-items: center; justify-content: center; transform: rotate(180deg); border-bottom: 1px dashed #cbd5e1; flex-shrink: 0; }
         body.fmt-large .sticker-route-inner { font-size: 11pt; gap: 6px; }
         body.fmt-large .route-badge    { font-size: 16pt; padding: 3px 10px; border-radius: 5px; }
         body.fmt-large .route-driver   { font-size: 12pt; }
         body.fmt-large .sticker-body   { padding: 2mm 3mm 1.5mm 3mm; }
+        body.fmt-large .sticker-client { flex-shrink: 0; overflow: visible; } /* адресу не обрізати */
         body.fmt-large .date-badge       { font-size: 9pt; padding: 2px 6px; }
         body.fmt-large .project-logo     { height: 10mm; max-width: 22mm; }
-        body.fmt-large .label-receiver   { font-size: 7pt; margin-bottom: 1mm; }
+        body.fmt-large .label-receiver   { display: none; } /* місце віддано адресі */
         body.fmt-large .client-name      { font-size: 18pt; }
         body.fmt-large .tag-id           { font-size: 9pt; padding: 2px 6px; }
         body.fmt-large .tag-kcal         { font-size: 9pt; padding: 2px 6px; }
         body.fmt-large .tag-slot         { font-size: 8pt; padding: 2px 5px; }
         body.fmt-large .tag-route        { font-size: 8pt; padding: 2px 5px; }
-        body.fmt-large .tag-address      { font-size: 8pt; margin-top: 1.5mm; }
+        body.fmt-large .tag-address      { font-size: 11.5pt; margin-top: 2mm; line-height: 1.15; }
         body.fmt-large .sticker-tags     { gap: 2mm; margin-top: 1.5mm; }
         body.fmt-large .tag-route        { display: none; } /* вже показано у загині зверху */
         body.fmt-large .tag-individual   { font-size: 8pt; padding: 2px 6px; }
@@ -456,10 +470,13 @@
         body.fmt-menu .ms { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
         body.fmt-menu .sticker-route { height: 11mm; padding: 1.5mm 4mm 1mm 4mm; }
         body.fmt-menu .sticker-route.no-route { display: none; }
-        body.fmt-menu .sticker-route.no-route + .sticker-body + .ms .ms-cz { padding-top: 3.5mm; }
+        body.fmt-menu .sticker-route.no-route + .sticker-body + .ms .ms-cz { padding-bottom: 3.5mm; }
         body.fmt-menu .route-badge { font-size: 13pt; }
         body.fmt-menu .route-driver { font-size: 10pt; }
-        .ms-cz { padding: 2mm 4mm 1.5mm 4mm; flex-shrink: 0; }
+        .ms-cz { padding: 2mm 4mm 1.8mm 4mm; flex-shrink: 0; }
+        /* Наліпка згинається по штриховій лінії: уся зона курʼєра (маршрут, імʼя, адреса)
+           перевернута, щоб на зворотному боці пакета читалась правильно. */
+        body.fmt-menu .ms-cz { transform: rotate(180deg); }
         .ms-row { display: flex; align-items: center; gap: 1.5mm; }
         .ms-tags .ms-date { background: #fde047; color: #000; font-weight: 900; }
         .ms-name { font-weight: 900; text-transform: uppercase; font-size: 11.5pt; line-height: 1.05; letter-spacing: -0.02em; overflow-wrap: anywhere; }
@@ -475,7 +492,7 @@
         .ms-tags .t-bundle { background: #e0e7ff; color: #3730a3; }
         body.fmt-menu .ms-tags .no-icon-badge { width: 4mm; height: 4mm; border-radius: 0.8mm; }
         body.fmt-menu .ms-tags .no-icon-badge svg { width: 3mm; height: 3mm; }
-        .ms-addr { font-size: 7.5pt; font-weight: 700; color: #334155; margin-top: 0.9mm; line-height: 1.15; }
+        .ms-addr { font-size: 10pt; font-weight: 800; color: #000; margin-top: 1.3mm; line-height: 1.12; overflow-wrap: anywhere; }
         .ms-cut { border-top: 1.5px dashed #94a3b8; margin: 0 2mm; flex-shrink: 0; }
         .ms-cl { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 1.8mm 4mm 2.5mm 4mm; }
         .ms-hd { display: flex; align-items: center; gap: 2mm; margin-bottom: 1mm; flex-shrink: 0; }
@@ -661,9 +678,9 @@
                     <span class="tag-pass">🎫 ПЕРЕПУСТКА</span>
                 @endif
                 @if(($man['address'] ?? 'Самовивіз') !== 'Самовивіз')
-                    <span class="tag-address">{{ $man['address'] }}</span>
+                    <span class="tag-address">{{ $man['address_short'] ?? $man['address'] }}</span>
                 @else
-                    <span class="tag-address" style="color:#94a3b8;">Самовивіз</span>
+                    <span class="tag-address">Самовивіз</span>
                 @endif
             </div>
 
@@ -673,7 +690,7 @@
                 $noWater   = ($man['water_option'] ?? '') === 'without_water';
                 $noLemon   = ($man['water_option'] ?? '') === 'water_without_lemon';
             @endphp
-            <div style="flex-shrink:0; display:flex; flex-direction:column; gap:1.5px;">
+            <div class="sticker-icons" style="flex-shrink:0; display:flex; flex-direction:column; gap:1.5px;">
                 @if(!empty($man['circles']))
                     <div class="circles-row" style="margin-top:0;">
                         @foreach($man['circles'] as $circle)
