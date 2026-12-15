@@ -164,6 +164,7 @@ class IndividualPacking
                     'dish_name'  => trim(preg_replace('/^Інд\s*·\s*/u', '', $dish->name)),
                     'with_swaps' => $withSwaps,
                     'weight'     => (int) $it['weight'],
+                    'ready'      => $dish->readyWeightFor((float) $it['weight']),
                     'components' => $comps,
                     'totals'     => $totals,
                     'tech'       => $tech,
@@ -266,7 +267,8 @@ class IndividualPacking
                 ];
                 $d = &$blocks[$mt]['dishes'][$dish->id];
                 $c = count($d['clients']);
-                $d['clients'][] = $col;
+                // Готова вага порції — у дужках біля «сирих» (лише коли в техкарті її вказано).
+                $d['clients'][] = $col + ['ready' => $dish->readyWeightFor($weight)];
                 foreach ($rows as $r) {
                     if ($r['g'] < 0.5 && !$r['skip'] && $r['note'] === '') continue;
                     $d['rows'][$r['name']] ??= ['name' => $r['name'], 'cells' => []];

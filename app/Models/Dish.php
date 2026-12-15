@@ -86,6 +86,19 @@ class Dish extends Model
         return $this->memoizedTotals = $totals;
     }
 
+    /**
+     * Вага готової порції для закладки $weight г: техкарта зберігає готову вагу
+     * на base_weight_g, порція масштабується пропорційно. null — не зважували.
+     */
+    public function readyWeightFor(float $weight): ?int
+    {
+        $base  = (float) ($this->base_weight_g ?? 0);
+        $ready = (float) ($this->ready_weight_g ?? 0);
+        if ($base <= 0 || $ready <= 0 || $weight <= 0) return null;
+
+        return (int) round($weight * $ready / $base);
+    }
+
     public function getTotalKcalAttribute(): float { return round((float)($this->calculated_totals['kcal'] ?? 0), 1); }
     public function getTotalProtAttribute(): float { return round((float)($this->calculated_totals['prot'] ?? 0), 1); }
     public function getTotalFatAttribute(): float  { return round((float)($this->calculated_totals['fat']  ?? 0), 1); }

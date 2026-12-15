@@ -80,6 +80,13 @@ class DishResource extends Resource
                                     ->helperText('Вкажіть вагу готової страви (після уварки).')
                                     ->extraInputAttributes(['autocomplete' => 'off']),
 
+                                TextInput::make('ready_weight_g')
+                                    ->numeric()
+                                    ->minValue(1)
+                                    ->label('Вага готової страви (г)')
+                                    ->helperText('Лише для індивідуальних страв, де вага виходу — сума сирих продуктів: скільки важить готова страва на цю закладку. У фасувальному друкується в дужках.')
+                                    ->extraInputAttributes(['autocomplete' => 'off']),
+
                                 Toggle::make('is_semi_finished')
                                     ->label('Це напівфабрикат (НФ)')
                                     ->helperText('Дозволяє використовувати цю страву як інгредієнт в інших техкартах')

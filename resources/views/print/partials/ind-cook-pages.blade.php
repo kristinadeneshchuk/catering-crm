@@ -51,7 +51,7 @@
         <div style="border:1px solid #9ca3af; border-radius:6px; padding:5px 8px; margin-bottom:6px; break-inside:avoid; page-break-inside:avoid;">
             <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:800;">
                 <div><span style="color:#6b7280;">{{ $mealLabel($d['meal']) }}</span> {{ $d['dish_name'] }}@if(!empty($d['with_swaps'])) <span style="font-size:10.5px; color:#6b7280;">страва циклу</span>@endif</div>
-                <div>≈{{ $d['weight'] }} г готової</div>
+                <div>@if(!empty($d['ready'])){{ $d['weight'] }} г сирих (≈{{ $d['ready'] }} г готової)@else≈{{ $d['weight'] }} г готової@endif</div>
             </div>
             <table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:2px;">
                 <tr style="color:#6b7280; font-size:10.5px;"><td style="border-bottom:1px solid #d1d5db;">Продукт</td><td style="border-bottom:1px solid #d1d5db; text-align:right; width:70px;">нетто, г</td><td style="border-bottom:1px solid #d1d5db; text-align:right; width:90px;">зі складу, г</td></tr>

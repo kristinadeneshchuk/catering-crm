@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  * payload:
  *   order_id: int
  *   replace_days: bool (true — прибрати інше персональне меню цих дат)
- *   new_dishes: [{ref, name, group?, base_weight_g?, description?,
+ *   new_dishes: [{ref, name, group?, base_weight_g?, ready_weight_g?, description?,
  *                 ingredients: [{ingredient_id|child_dish_id, net_weight_g}]}]
  *   days: [{date: Y-m-d, meals: [{meal_type_id, dish_id|dish_ref, weight_grams?, cooking_note?}]}]
  */
@@ -109,7 +109,8 @@ class IndividualWeekMenu
                         'group'         => $d['group'] ?? null,
                         'base_weight_g' => $d['base_weight_g'] ?? null,
                         'description'   => $d['description'] ?? null,
-                    ]);
+                    // Готова вага — лише коли її подано: поле необов'язкове.
+                    ] + (!empty($d['ready_weight_g']) ? ['ready_weight_g' => (int) $d['ready_weight_g']] : []));
                     foreach ($d['ingredients'] as $ing) {
                         DishIngredient::create([
                             'dish_id'       => $dish->id,
